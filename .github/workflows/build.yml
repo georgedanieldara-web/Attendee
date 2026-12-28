@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: |
+          mkdir project
+          for f in *.zip; do unzip -o "$f" -d project; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Accept Android licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build
+        working-directory: project
+        run: gradle assembleDebug --no-daemon
+      - name: Copy APK
+        run: cp project/app/build/outputs/apk/debug/app-debug.apk AttendanceWidget.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Attendance Widget APK
+          files: AttendanceWidget.apk
